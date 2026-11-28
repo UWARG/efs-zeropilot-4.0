@@ -374,4 +374,48 @@ namespace ZP_PARAM {
         }
     }
 
+    ZP_Error loadParamsFromFile(const char* path) {
+        ZP_Error result = ZP_ERROR_OK;
+
+        if (path == nullptr) {
+            return ZP_ERROR_NULLPTR;
+        }
+
+        FILE* f = std::fopen(path, "r");
+        if (f == nullptr) {
+            return ZP_ERROR_FAIL;
+        }
+
+        char line[256];
+        while (std::fgets(line, sizeof(line), f) != nullptr) {
+            const char* pName = std::strstr(line, "initParam(");
+            if (pName == nullptr) continue;
+
+            const char* q1 = std::strchr(pName, '"');
+            if (q1 == nullptr) continue;
+            const char* q2 = std::strchr(q1 + 1, '"');
+            if (q2 == nullptr) continue;
+
+            size_t nameLen = static_cast<size_t>(q2 - q1 - 1);
+            if (nameLen == 0 || nameLen >= PARAM_MAX_IDENTIFIER_LEN) continue;
+
+            char name[PARAM_MAX_IDENTIFIER_LEN];
+            std::memcpy(name, q1 + 1, nameLen);
+            name[nameLen] = '\0';
+
+            const char* c = std::strchr(q2, ',');
+            if (c == nullptr) continue;
+            ++c;
+            while (std::isspace(static_cast<unsigned char>(*c))) ++c;
+
+            char* end = nullptr;
+            float value = std::strtof(c, &end);
+            if (end == c) continue;
+
+            result |= setParamById(name, value);
+        }
+
+        std::fclose(f);
+        return result;
+    }     
 }
