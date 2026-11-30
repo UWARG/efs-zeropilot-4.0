@@ -38,7 +38,9 @@ IMotorControl *motorHandles[8] = {0};
 
 CANController *canControllerHandle = nullptr;
 SafetySwitch *safetySwitchHandle = nullptr;
-GPS *gps1Handle = nullptr;
+IGPS *gps1Handle = nullptr;
+GPS *uartGps1Handle = nullptr;
+static DroneCanGPS *droneCanGps1Handle = nullptr;
 GPS *gps2Handle = nullptr;
 CRSFReceiver *rcHandle = nullptr;
 RFD *telemLinkHandle = nullptr;
@@ -138,7 +140,6 @@ void initDrivers() {
 
     // Peripherals
     safetySwitchHandle = new SafetySwitch(GPIOH, GPIO_PIN_12, GPIOH, GPIO_PIN_11);    
-    gps1Handle = new GPS(&huart6);
     gps2Handle = new GPS(&huart3);
     rcHandle = new CRSFReceiver(&huart4);
     telemLinkHandle = new RFD(&huart1);
@@ -170,10 +171,12 @@ void initDrivers() {
     (void)ZP_BIT::report(ZP_BIT_ID::MOTOR_INIT, motorStatus);
 
     canControllerHandle = new CANController(&hfdcan1, systemUtilsHandle);
+    droneCanGps1Handle = new DroneCanGPS(canControllerHandle);
+    gps1Handle = droneCanGps1Handle;
 
     (void)ZP_BIT::report(ZP_BIT_ID::RC_INIT, rcHandle->init());
     
-    (void)ZP_BIT::report(ZP_BIT_ID::GPS1_INIT, gps1Handle->init());
+    (void)ZP_BIT::report(ZP_BIT_ID::GPS1_INIT, droneCanGps1Handle->init());
     (void)ZP_BIT::report(ZP_BIT_ID::GPS2_INIT, gps2Handle->init());
     (void)ZP_BIT::report(ZP_BIT_ID::IMU_INIT, imuHandle->init());
     (void)ZP_BIT::report(ZP_BIT_ID::TELEM_INIT, telemLinkHandle->init());

@@ -13,6 +13,7 @@
 #include "mavlink.h"
 #include "queue.hpp"
 #include "gps.hpp"
+#include "dronecan_gps.hpp"
 #include "can_controller.hpp"
 #include "rfd.hpp"
 #include "imu.hpp"
@@ -36,7 +37,8 @@ extern IMotorControl *motorHandles[8];
 extern CANController *canControllerHandle;
 extern SafetySwitch *safetySwitchHandle;
 extern CRSFReceiver *rcHandle;
-extern GPS *gps1Handle;
+extern IGPS *gps1Handle;
+extern GPS *uartGps1Handle;
 extern GPS *gps2Handle;
 extern FusedIMU *imuHandle;
 extern RFD *telemLinkHandle;
