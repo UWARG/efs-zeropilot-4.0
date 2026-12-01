@@ -3,13 +3,12 @@
 #include <cstdint>
 #include "canard.h"
 #include "can_listener_iface.hpp"
-#include "rangefinder_iface.hpp"
 #include "systemutils_iface.hpp"   // getCurrentTimestampMs()
 #include "zp_error.h"   
 #include "airspeed_iface.hpp"
 
+static constexpr float STANDARD_AIR_DENSITY_KG_M3 = 1.225f;
 static constexpr uint16_t AIRSPEED_TIMEOUT = 500;
-static constexpr uint16_t AIRSPEED_MSG_SIZE = 4; // 2 bytes for indicated_airspeed, 2 bytes for indicated_airspeed_variance
 // CAN FRAME for fun:
 // airspeed byte 0, airspeed byte 1, airspeed var byte 0, airspeed var byte 1, tail byte
 
@@ -46,7 +45,23 @@ class CanAirspeed : public ICanListener, public IAirspeed {
         ZP_Error subscribeStatus = ZP_ERROR_OK; 
 
         AirspeedData_t airspeedData = {};
-        uint32_t lastAirSpeedMs = 0;
+        std::uint32_t lastAirSpeedMs = 0;
 
-        ZP_Error decodeAirspeed(CanardRxTransfer *transfer);
+        ZP_Error decodeRawAirData(CanardRxTransfer *transfer);
 };
+
+/**
+ * Notes fmom 11/28
+ * The data sent from the holybro airspeed sensor is 1027, not 1021 (differential air pressure data)
+ * Source node ID:
+ * Name : sourceNodeId
+	Details:2 '\002'
+	Default:2 '\002'
+	Decimal:2
+	Hex:0x2
+	Binary:10
+	Octal:02
+
+    UAVCAN_EQUIPMENT_AIR_DATA_RAWAIRDATA_ID         // 1027
+    UAVCAN_EQUIPMENT_AIR_DATA_RAWAIRDATA_SIGNATURE  // from RawAirData.h
+ */
