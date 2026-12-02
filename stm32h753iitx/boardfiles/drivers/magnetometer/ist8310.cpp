@@ -129,11 +129,8 @@ ZP_Error Ist8310::getAddress(uint8_t *out_address) const {
   return ZP_ERROR_OK;
 }
 
-ZP_Error Ist8310::isReady(bool *out_ready) const {
-  if (out_ready == nullptr) {
-    return ZP_ERROR_NULLPTR;
-  }
-  *out_ready = ready;
+ZP_Error Ist8310::isReady(bool &out_ready) const {
+  out_ready = ready;
   return ZP_ERROR_OK;
 }
 

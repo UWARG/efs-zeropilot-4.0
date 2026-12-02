@@ -25,7 +25,7 @@ public:
   I2C_HandleTypeDef *getI2C();
 
   ZP_Error getAddress(uint8_t *out_address) const;
-  ZP_Error isReady(bool *out_ready) const;
+  ZP_Error isReady(bool &out_ready) const;
 
 private:
 
