@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include "systemutils_iface.hpp"
 #include "direct_mapping.hpp"
 #include "fbwa_mapping.hpp"
@@ -117,11 +118,9 @@ private:
     uint32_t lastTimestamp;
     bool haveLastImuTimestamp;
 
-    // Yaw from the gyro, corrected toward the compass heading
-    static constexpr float MAG_YAW_CORRECTION_GAIN = 0.02f; // Fraction of the compass error removed per mag sample
-    float fusedYawRad = 0.0f;
-    float lastMahonyYawRad = 0.0f;
-    bool haveFusedYaw = false;
+     // Offset added to the Mahony yaw so it follows the compass. Empty until the first compass sample.
+    static constexpr float MAG_YAW_CORRECTION_GAIN = 0.02f;
+    std::optional<float> yawOffsetRad;
 
     ZP_Error getControlInputs(RCMotorControlMessage_t *pControlMsg);
 

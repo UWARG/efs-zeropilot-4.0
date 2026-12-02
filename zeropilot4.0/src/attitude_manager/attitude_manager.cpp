@@ -235,22 +235,19 @@ void AttitudeManager::amUpdate() {
         const float HORIZONTAL_Y = MAG_Y * COS_ROLL - MAG_Z * SIN_ROLL;
         const float MAG_HEADING_RAD = std::atan2(-HORIZONTAL_Y, HORIZONTAL_X);
 
-        if (!haveFusedYaw) {
+        if (!yawOffsetRad.has_value()) {
             // Start from the compass so yaw points at magnetic north right away
-            fusedYawRad = MAG_HEADING_RAD;
-            lastMahonyYawRad = attitude.yaw;
-            haveFusedYaw = true;
+            yawOffsetRad = wrapAngleRad(MAG_HEADING_RAD - attitude.yaw);
         } else {
             // Nudge the yaw toward the compass to remove gyro drift
-            fusedYawRad = wrapAngleRad(fusedYawRad + MAG_YAW_CORRECTION_GAIN * wrapAngleRad(MAG_HEADING_RAD - fusedYawRad));
+            const float FUSED_YAW_RAD = wrapAngleRad(attitude.yaw + *yawOffsetRad);
+            yawOffsetRad = wrapAngleRad(*yawOffsetRad + MAG_YAW_CORRECTION_GAIN * wrapAngleRad(MAG_HEADING_RAD - FUSED_YAW_RAD));
         }
     }
 
-    if (haveFusedYaw) {
-        // Follow the gyro's yaw change since the last loop
-        fusedYawRad = wrapAngleRad(fusedYawRad + wrapAngleRad(attitude.yaw - lastMahonyYawRad));
-        lastMahonyYawRad = attitude.yaw;
-        attitude.yaw = fusedYawRad;
+    if (yawOffsetRad.has_value()) {
+        // Mahony's gyro yaw, shifted to line up with the compass
+        attitude.yaw = wrapAngleRad(attitude.yaw + *yawOffsetRad);
     }
 
     droneState.roll = attitude.roll;
