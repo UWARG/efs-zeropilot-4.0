@@ -117,6 +117,7 @@ int NVMFlash::mount() {
 void NVMFlash::init() {
 	format();
 	mount();
+	attachQueues(nvmTxQueue, nvmRxQueues);
 }
 
 int NVMFlash::enqueue(ManagerId_e caller, NvmOpType_e op, AbstractMessage *msg) {

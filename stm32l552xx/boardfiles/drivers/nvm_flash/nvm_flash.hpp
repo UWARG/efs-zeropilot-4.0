@@ -6,6 +6,7 @@
 #include "nvm_flash_iface.hpp"
 #include "battery_log.hpp"
 #include <queue_iface.hpp>
+#include "drivers.hpp"
 
 class NVMFlash : public INVMFlash {
 public:

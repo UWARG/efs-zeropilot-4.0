@@ -27,7 +27,8 @@ void initManagers()
         barometerHandle,
         amRCQueueHandle,
         tmQueueHandle,
-        &mainMotorGroup
+        &mainMotorGroup,
+		nvmHandle
     );
 
     // SM initialization

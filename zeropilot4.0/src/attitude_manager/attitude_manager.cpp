@@ -5,7 +5,7 @@
 #include "logger.hpp"
 #include "unit_conversions.hpp"
 #include <limits>
-
+#include "battery_log.hpp"
 AttitudeManager::AttitudeManager(
     ISystemUtils *systemUtilsDriver,
     IMathUtils *mathUtilsDriver,
@@ -16,7 +16,8 @@ AttitudeManager::AttitudeManager(
     IBarometer *barometerDriver,
     IMessageQueue<RCMotorControlMessage_t> *amQueue,
     IMessageQueue<TMMessage_t> *tmQueue,
-    MotorGroupInstance_t *mainMotorGroup
+    MotorGroupInstance_t *mainMotorGroup,
+	INVMFlash *nvmDriver
 ) :
     systemUtilsDriver(systemUtilsDriver),
     gpsDriver(gpsDriver),
@@ -43,6 +44,7 @@ AttitudeManager::AttitudeManager(
     #endif
     droneState(DRONE_STATE_DEFAULT),
     mainMotorGroup(mainMotorGroup),
+	nvmDriver(nvmDriver),
     armedFlag(false),
     setArmFlag(false),
     lastServoOutputs{0},
@@ -90,6 +92,9 @@ AttitudeManager::AttitudeManager(
 }
 
 void AttitudeManager::amUpdate() {
+
+	testNvmQueue();
+
     systemUtilsDriver->profilerBegin(profilerId);
 
     amSchedulingCounter = (amSchedulingCounter + 1) % AM_SCHEDULING_RATE_HZ;
@@ -523,4 +528,15 @@ void AttitudeManager::sendServoOutputRawToTelemetryManager() {
     );
 
     tmQueue->push(&servoOutputMsg);
+}
+
+void AttitudeManager::testNvmQueue(){
+	BatteryLog send(0, 5, 10, 50);
+	int enqueue_res = nvmDriver -> enqueue(ManagerId_e::ATTITUDE, NvmOpType_e::WRITE, &send);
+
+	BatteryLog recv(0, 0, 0, 0);
+	NvmRxMsg recv_struct;
+	int poll_res = nvmDriver -> poll(ManagerId_e::ATTITUDE, &recv_struct);
+
+	recv.unpack(recv_struct.payload, recv_struct.len);
 }

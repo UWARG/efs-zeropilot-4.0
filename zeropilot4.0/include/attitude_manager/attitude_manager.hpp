@@ -18,6 +18,7 @@
 #include "fft_harmonic_notch.hpp"
 #include "rangefinder_iface.hpp"
 #include "barometer_iface.hpp"
+#include "nvm_flash_iface.hpp"
 #include "MahonyAHRS.hpp"
 
 #define AM_SCHEDULING_RATE_HZ 1000
@@ -48,9 +49,12 @@ public:
         IBarometer *barometerDriver,
         IMessageQueue<RCMotorControlMessage_t> *amQueue,
         IMessageQueue<TMMessage_t> *tmQueue,
-        MotorGroupInstance_t *mainMotorGroup);
+        MotorGroupInstance_t *mainMotorGroup,
+		INVMFlash *nvmDriver);
+
 
     void amUpdate();
+    void testNvmQueue();
 
 private:
     static constexpr uint8_t NUM_MOTORS = 8;
@@ -64,6 +68,7 @@ private:
     IRangefinder *rangefinderDriver;
     RangefinderData_t lastNewRangefinderData = {};
     IBarometer *barometerDriver;
+    INVMFlash *nvmDriver;
 
     FFTHarmonicNotch harmonicNotchFilter;
     FFTHarmonicNotchConfig harmonicNotchConfig;
