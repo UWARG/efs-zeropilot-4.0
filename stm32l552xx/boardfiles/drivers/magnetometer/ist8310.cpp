@@ -106,7 +106,9 @@ ZP_Error Ist8310::readData(MagData_t &data) {
       }
       break;
 
-    default:
+    case kStartTx:
+    case kPointerTx:
+    case kDataRx:
       // A transfer is in flight. If it has not finished in time, the bus is
       // stuck (the HAL can stay busy forever), so reset the peripheral and retry.
       if ((now - transfer_start_ms) > kTransferTimeoutMilliseconds) {
