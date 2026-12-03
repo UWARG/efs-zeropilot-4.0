@@ -9,6 +9,7 @@
 
 static constexpr float STANDARD_AIR_DENSITY_KG_M3 = 1.225f;
 static constexpr uint16_t AIRSPEED_TIMEOUT = 500;
+static constexpr uint16_t AIRSPEED_SAMPLES = 50;
 // CAN FRAME for fun:
 // airspeed byte 0, airspeed byte 1, airspeed var byte 0, airspeed var byte 1, tail byte
 
@@ -40,12 +41,19 @@ class CanAirspeed : public ICanListener, public IAirspeed {
         ZP_Error init();
         ZP_Error onTransfer(CanardRxTransfer *transfer) override; 
         ZP_Error readAirspeedData(AirspeedData_t &data) override;
+        ZP_Error calibrate(AirspeedData_t &data); 
     private:
         ISystemUtils *systemUtils;
         ZP_Error subscribeStatus = ZP_ERROR_OK; 
 
-        AirspeedData_t airspeedData = {};
-        std::uint32_t lastAirSpeedMs = 0;
+        AirspeedData_t airspeedData      = {};
+
+        float lastAirSpeedMs             = 0;
+        float differentialPressureOffset = 0;
+        float calibratedPressureSum      = 0;
+        std::uint16_t numSamples         = 0;
+        
+        bool calibrated                  = false;
 
         ZP_Error decodeRawAirData(CanardRxTransfer *transfer);
 };
