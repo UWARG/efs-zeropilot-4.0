@@ -287,13 +287,13 @@ inline ZP_Error rawImuDataPack(TMMessage_t &data, uint32_t time_boot_ms, int16_t
     int16_t temperature = 0;
 
     // convert float uT magnetometer readings to int16_t by scaling to mG
-    int16_t xmag_mG = static_cast<int16_t>(xmag * 10.0f); // uT -> mG
-    int16_t ymag_mG = static_cast<int16_t>(ymag * 10.0f); // uT -> mG
-    int16_t zmag_mG = static_cast<int16_t>(zmag * 10.0f); // uT -> mG
+    int16_t xmagMG = static_cast<int16_t>(xmag * 10.0f); // uT -> mG
+    int16_t ymagMG = static_cast<int16_t>(ymag * 10.0f); // uT -> mG
+    int16_t zmagMG = static_cast<int16_t>(zmag * 10.0f); // uT -> mG
 
     const TMMessageData_t DATA = {
         .rawImuData = {
-            xacc, yacc, zacc, xgyro, ygyro, zgyro, xmag_mG, ymag_mG, zmag_mG, id, temperature
+            xacc, yacc, zacc, xgyro, ygyro, zgyro, xmagMG, ymagMG, zmagMG, id, temperature
         }
     };
     data = TMMessage_t{TMMessage_t::RAW_IMU_DATA, DATA, time_boot_ms};

@@ -74,8 +74,8 @@ ZP_Error MagCal::update(MagData_t &data) {
 }
 
 ZP_Error MagCal::calculateHeading(float x_microtesla, float y_microtesla, float &out_heading) {
-    float yaw_offset_degrees = 0.0f;
-    ZP_Error status = ZP_PARAM::get(ZP_PARAM_ID::MAG_YAW_OFFSET, yaw_offset_degrees);
+    float yawOffsetDegrees = 0.0f;
+    ZP_Error status = ZP_PARAM::get(ZP_PARAM_ID::MAG_YAW_OFFSET, yawOffsetDegrees);
     if (status != ZP_ERROR_OK) {
         return status;
     }
@@ -84,7 +84,7 @@ ZP_Error MagCal::calculateHeading(float x_microtesla, float y_microtesla, float 
     // angle is taken as is and the mounting offset is subtracted. Using
     // atan2(-y, x) + offset gives a heading that turns the wrong way.
     float heading = ZP_UNITS::rad2deg(std::atan2(y_microtesla, x_microtesla));
-    heading = std::fmod(heading - yaw_offset_degrees, 360.0f);
+    heading = std::fmod(heading - yawOffsetDegrees, 360.0f);
     if (heading < 0.0f) {
         heading += 360.0f;
     }
