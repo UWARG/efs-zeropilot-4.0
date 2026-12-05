@@ -145,7 +145,10 @@ TEST_F(TelemetryManagerTest, BatteryDataProcessing_CriticalFault) {
 
 TEST_F(TelemetryManagerTest, RawIMUDataProcessing) {
     TMMessage_t imuMsg{};
-    EXPECT_EQ(rawImuDataPack(imuMsg, 1000, 100, -200, 1000, 50, -50, 25), ZP_ERROR_OK);
+    EXPECT_EQ(rawImuDataPack(imuMsg, 1000, 100, -200, 1000, 50, -50, 25, 12.5f, -20.0f, 35.0f), ZP_ERROR_OK);
+    EXPECT_EQ(imuMsg.tmMessageData.rawImuData.xmag, 125);
+    EXPECT_EQ(imuMsg.tmMessageData.rawImuData.ymag, -200);
+    EXPECT_EQ(imuMsg.tmMessageData.rawImuData.zmag, 350);
     
     EXPECT_CALL(mockTMQueue, count(_)).WillOnce(DoAll(SetArgReferee<0>(1), Return(ZP_ERROR_OK))).WillRepeatedly(DoAll(SetArgReferee<0>(0), Return(ZP_ERROR_OK)));
     EXPECT_CALL(mockTMQueue, get(_)).WillOnce(DoAll(SetArgPointee<0>(imuMsg), Return(ZP_ERROR_OK)));
