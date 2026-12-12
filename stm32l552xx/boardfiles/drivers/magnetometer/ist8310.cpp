@@ -33,14 +33,7 @@ ZP_Error Ist8310::init() {
         return ZP_ERROR_NULLPTR;
     }
 
-    // Start from a clean peripheral. A bus fault can leave the I2C peripheral
-    // stuck busy, which only a reset clears.
-    ZP_Error error = resetBus();
-    if (error != ZP_ERROR_OK) {
-        return error;
-    }
-
-    error = probe();
+    ZP_Error error = probe();
     if (error != ZP_ERROR_OK) {
         return error;
     }
