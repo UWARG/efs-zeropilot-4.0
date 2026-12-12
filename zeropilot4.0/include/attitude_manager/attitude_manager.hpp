@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include "systemutils_iface.hpp"
 #include "direct_mapping.hpp"
 #include "fbwa_mapping.hpp"
@@ -117,12 +118,16 @@ private:
     uint32_t lastTimestamp;
     bool haveLastImuTimestamp;
 
+     // Offset added to the Mahony yaw so it follows the compass. Empty until the first compass sample.
+    static constexpr float MAG_YAW_CORRECTION_GAIN = 0.02f;
+    std::optional<float> yawOffsetRad;
+
     ZP_Error getControlInputs(RCMotorControlMessage_t *pControlMsg);
 
     ZP_Error outputToMotors(RCMotorControlMessage_t outputControlMsg, bool groundIdle);
 
     ZP_Error sendGPSDataToTelemetryManager(const GpsData_t &gpsData);
-    ZP_Error sendRawIMUDataToTelemetryManager(const RawImu_t &imuData);
+    ZP_Error sendRawIMUDataToTelemetryManager(const RawImu_t &imuData, const MagData_t &magData);
     ZP_Error sendAttitudeDataToTelemetryManager(const Attitude_t &attitude);
     ZP_Error sendPressureDataToTelemetryManager(const BaroData_t &baroData);
     ZP_Error sendRangefinderDataToTelemetryManager(const RangefinderData_t &rangefinderData);
