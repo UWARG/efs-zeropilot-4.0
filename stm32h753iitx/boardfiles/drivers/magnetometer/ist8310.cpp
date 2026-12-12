@@ -38,14 +38,14 @@ ZP_Error Ist8310::init() {
         return error;
     }
 
-    error = writeRegister(kControl2, SOFT_RESET);
+    error = writeRegister(REG_CONTROL2, SOFT_RESET);
     if (error != ZP_ERROR_OK) {
         return error;
     }
     HAL_Delay(kResetDelayMilliseconds);
 
     uint8_t who_am_i = 0U;
-    error = readRegister(kWhoAmI, &who_am_i);
+    error = readRegister(REG_WHO_AM_I, &who_am_i);
     if (error != ZP_ERROR_OK) {
         return error;
     }
@@ -131,7 +131,7 @@ ZP_Error Ist8310::probe() {
 
     const uint8_t preferred_address = address;
     uint8_t who_am_i = 0U;
-    if (readRegister(kWhoAmI, &who_am_i) == ZP_ERROR_OK && who_am_i == WHO_AM_I_VALUE) {
+    if (readRegister(REG_WHO_AM_I, &who_am_i) == ZP_ERROR_OK && who_am_i == WHO_AM_I_VALUE) {
         return ZP_ERROR_OK;
     }
 
@@ -143,7 +143,7 @@ ZP_Error Ist8310::probe() {
         address = candidate;
 
         who_am_i = 0U;
-        if (readRegister(kWhoAmI, &who_am_i) == ZP_ERROR_OK && who_am_i == WHO_AM_I_VALUE) {
+        if (readRegister(REG_WHO_AM_I, &who_am_i) == ZP_ERROR_OK && who_am_i == WHO_AM_I_VALUE) {
             return ZP_ERROR_OK;
         }
     }
@@ -153,15 +153,15 @@ ZP_Error Ist8310::probe() {
 }
 
 ZP_Error Ist8310::configure() {
-    ZP_Error error = writeRegister(kAverageControl, AVERAGE16);
+    ZP_Error error = writeRegister(REG_AVERAGE_CONTROL, AVERAGE16);
     if (error != ZP_ERROR_OK) {
         return error;
     }
-    return writeRegister(kPulseDurationControl, NORMAL_PULSE_DIRECTION);
+    return writeRegister(REG_PULSE_DURATION_CONTROL, NORMAL_PULSE_DIRECTION);
 }
 
 ZP_Error Ist8310::startMeasurement() {
-    tx_buffer[0] = kControl1;
+    tx_buffer[0] = REG_CONTROL1;
     tx_buffer[1] = SINGLE_MEASUREMENT;
     transfer_start_ms = HAL_GetTick();
     state = kStartTx;
@@ -176,7 +176,7 @@ ZP_Error Ist8310::startMeasurement() {
 
 ZP_Error Ist8310::readMeasurement() {
     // Point the register pointer at the first data byte, then read the data
-    tx_buffer[0] = kDataXLow;
+    tx_buffer[0] = REG_DATA_X_LOW;
     transfer_start_ms = HAL_GetTick();
     state = kPointerTx;
 

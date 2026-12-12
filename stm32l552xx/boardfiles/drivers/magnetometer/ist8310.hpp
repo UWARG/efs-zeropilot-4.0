@@ -34,13 +34,13 @@ class Ist8310 : public IMagnetometer {
         static constexpr float MICROTESLA_PER_LSB = 0.3F;
 
         enum IST8310_Register_e : uint8_t {
-            kWhoAmI = 0x00,
-            kStatus1 = 0x02,
-            kDataXLow = 0x03,
-            kControl1 = 0x0A,
-            kControl2 = 0x0B,
-            kAverageControl = 0x41,
-            kPulseDurationControl = 0x42,
+            REG_WHO_AM_I = 0x00,
+            REG_STATUS1 = 0x02,
+            REG_DATA_X_LOW = 0x03,
+            REG_CONTROL1 = 0x0A,
+            REG_CONTROL2 = 0x0B,
+            REG_AVERAGE_CONTROL = 0x41,
+            REG_PULSE_DURATION_CONTROL = 0x42,
         };
 
         static constexpr uint8_t STATUS_DATA_READY = 0x01;
