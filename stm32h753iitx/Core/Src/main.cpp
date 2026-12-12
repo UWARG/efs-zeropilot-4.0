@@ -475,6 +475,8 @@ static void MX_I2C1_Init(void)
     Error_Handler();
   }
 
+  /** Configure Analogue filter
+  */
   if (HAL_I2CEx_ConfigAnalogFilter(&hi2c1, I2C_ANALOGFILTER_ENABLE) != HAL_OK)
   {
     Error_Handler();
@@ -521,6 +523,8 @@ static void MX_I2C2_Init(void)
     Error_Handler();
   }
 
+  /** Configure Analogue filter
+  */
   if (HAL_I2CEx_ConfigAnalogFilter(&hi2c2, I2C_ANALOGFILTER_ENABLE) != HAL_OK)
   {
     Error_Handler();
