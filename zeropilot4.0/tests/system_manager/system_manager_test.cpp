@@ -8,6 +8,7 @@
 #include "mock_rc.hpp"
 #include "mock_power_module.hpp"
 #include "mock_queue.hpp"
+#include "mock_nvm_flash.hpp"
 
 using ::testing::_;
 using ::testing::Return;
@@ -26,6 +27,7 @@ protected:
     NiceMock<MockPowerModule> mockPM;
     NiceMock<MockMessageQueue<RCMotorControlMessage_t>> mockAMQueue;
     NiceMock<MockMessageQueue<TMMessage_t>> mockTMQueue;
+    NiceMock<MockNvmFlash> mockNvmFlash;
 
     void SetUp() override {
         ZP_PARAM::init();
@@ -48,7 +50,7 @@ TEST_F(SystemManagerTest, WatchdogRefresh) {
     EXPECT_CALL(mockWatchdog, refreshWatchdog()).Times(1);
     
     SystemManager sm(&mockSystemUtils, &mockWatchdog, &mockFileSystem, &mockRC, &mockPM,
-                     &mockAMQueue, &mockTMQueue);
+                     &mockAMQueue, &mockTMQueue, &mockNvmFlash);
     
     sm.smUpdate();
 }
@@ -72,7 +74,7 @@ TEST_F(SystemManagerTest, RCFailsafeStopsForwarding) {
     EXPECT_CALL(mockAMQueue, push(_)).Times(1); 
 
     SystemManager sm(&mockSystemUtils, &mockWatchdog, &mockFileSystem, &mockRC, &mockPM,
-                     &mockAMQueue, &mockTMQueue);
+                     &mockAMQueue, &mockTMQueue, &mockNvmFlash);
 
     sm.smUpdate();
 
@@ -94,7 +96,7 @@ TEST_F(SystemManagerTest, HeartbeatSentToTelemetry) {
         }));
     
     SystemManager sm(&mockSystemUtils, &mockWatchdog, &mockFileSystem, &mockRC, &mockPM,
-                     &mockAMQueue, &mockTMQueue);
+                     &mockAMQueue, &mockTMQueue, &mockNvmFlash);
     
     for (int i = 0; i < SM_SCHEDULING_RATE_HZ; i++) {
         sm.smUpdate();
@@ -121,7 +123,7 @@ TEST_F(SystemManagerTest, RCDataSentToTelemetry) {
         }));
     
     SystemManager sm(&mockSystemUtils, &mockWatchdog, &mockFileSystem, &mockRC, &mockPM,
-                     &mockAMQueue, &mockTMQueue);
+                     &mockAMQueue, &mockTMQueue, &mockNvmFlash);
     
     for (int i = 0; i < SM_SCHEDULING_RATE_HZ; i++) {
         sm.smUpdate();
@@ -143,7 +145,7 @@ TEST_F(SystemManagerTest, BatteryDataSentToTelemetry) {
         }));
     
     SystemManager sm(&mockSystemUtils, &mockWatchdog, &mockFileSystem, &mockRC, &mockPM,
-                     &mockAMQueue, &mockTMQueue);
+                     &mockAMQueue, &mockTMQueue, &mockNvmFlash);
     
     for (int i = 0; i < SM_SCHEDULING_RATE_HZ; i++) {
         sm.smUpdate();
@@ -180,7 +182,7 @@ TEST_F(SystemManagerTest, BatteryLowDetection) {
 
     SystemManager sm(&mockSystemUtils, &mockWatchdog, &mockFileSystem,
                      &mockRC, &mockPM,
-                     &mockAMQueue, &mockTMQueue);
+                     &mockAMQueue, &mockTMQueue, &mockNvmFlash);
 
     const int loopsToLow =
         (ZP_PARAM::get(ZP_PARAM_ID::BATT_LOW_TIMER) * 1000) / SM_UPDATE_LOOP_DELAY_MS; // number of loops to transition to low state
@@ -224,7 +226,7 @@ TEST_F(SystemManagerTest, BatteryCritDetection) {
 
     SystemManager sm(&mockSystemUtils, &mockWatchdog, &mockFileSystem,
                      &mockRC, &mockPM,
-                     &mockAMQueue, &mockTMQueue);
+                     &mockAMQueue, &mockTMQueue, &mockNvmFlash);
 
     const int loopsToCritical =
         (ZP_PARAM::get(ZP_PARAM_ID::BATT_LOW_TIMER) * 1000) / SM_UPDATE_LOOP_DELAY_MS; // number of loops to transition to critical state
@@ -257,7 +259,7 @@ TEST_F(SystemManagerTest, RCFlightmodeSwitching) {
     };
 
     SystemManager sm(&mockSystemUtils, &mockWatchdog, &mockFileSystem, &mockRC, &mockPM,
-                     &mockAMQueue, &mockTMQueue);
+                     &mockAMQueue, &mockTMQueue, &mockNvmFlash);
 
     for (const auto& test : testCases) {
         RCControl rcData;
