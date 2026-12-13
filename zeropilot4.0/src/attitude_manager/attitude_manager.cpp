@@ -16,8 +16,8 @@ AttitudeManager::AttitudeManager(
     IBarometer *barometerDriver,
     IMessageQueue<RCMotorControlMessage_t> *amQueue,
     IMessageQueue<TMMessage_t> *tmQueue,
-    MotorGroupInstance_t *mainMotorGroup,
-	INVMFlash *nvmDriver
+	INvmFlash *nvmDriver,
+    MotorGroupInstance_t *mainMotorGroup
 ) :
     systemUtilsDriver(systemUtilsDriver),
     gpsDriver(gpsDriver),
@@ -28,6 +28,7 @@ AttitudeManager::AttitudeManager(
     // ekf(mathUtilsDriver),
     amQueue(amQueue),
     tmQueue(tmQueue),
+	nvmFlash(nvmDriver, ManagerId_e::ATTITUDE),
     #ifdef PLANE
     activeCLAW(&manualCLAW),
     manualCLAW(),
@@ -44,7 +45,6 @@ AttitudeManager::AttitudeManager(
     #endif
     droneState(DRONE_STATE_DEFAULT),
     mainMotorGroup(mainMotorGroup),
-	nvmDriver(nvmDriver),
     armedFlag(false),
     setArmFlag(false),
     lastServoOutputs{0},
@@ -92,8 +92,6 @@ AttitudeManager::AttitudeManager(
 }
 
 void AttitudeManager::amUpdate() {
-
-	testNvmQueue();
 
     systemUtilsDriver->profilerBegin(profilerId);
 
@@ -532,11 +530,9 @@ void AttitudeManager::sendServoOutputRawToTelemetryManager() {
 
 void AttitudeManager::testNvmQueue(){
 	BatteryLog send(0, 5, 10, 50);
-	int enqueue_res = nvmDriver -> enqueue(ManagerId_e::ATTITUDE, NvmOpType_e::WRITE, &send);
+	int enqueue_res = nvmFlash.write(&send);
 
 	BatteryLog recv(0, 0, 0, 0);
 	NvmRxMsg recv_struct;
-	int poll_res = nvmDriver -> poll(ManagerId_e::ATTITUDE, &recv_struct);
-
-	recv.unpack(recv_struct.payload, recv_struct.len);
+	int poll_res = nvmFlash.pollInto(&recv_struct, &recv);
 }

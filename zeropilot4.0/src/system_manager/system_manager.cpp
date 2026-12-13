@@ -14,7 +14,7 @@ SystemManager::SystemManager(
     IPowerModule *pmDriver,
     IMessageQueue<RCMotorControlMessage_t> *amRCQueue,
     IMessageQueue<TMMessage_t> *tmQueue,
-	INVMFlash *nvmDriver) :
+	INvmFlash *nvmDriver) :
         systemUtilsDriver(systemUtilsDriver),
         iwdgDriver(iwdgDriver),
         fileSystemDriver(fileSystemDriver),
@@ -22,7 +22,8 @@ SystemManager::SystemManager(
         pmDriver(pmDriver),
         amRCQueue(amRCQueue),
         tmQueue(tmQueue),
-		nvmDriver(nvmDriver),
+        nvmDriver(nvmDriver),
+		nvmFlash(nvmDriver, ManagerId_e::SYSTEM),
         smSchedulingCounter(0),
         flightModes{},
         oldDataCount(0),
@@ -141,6 +142,9 @@ void SystemManager::smUpdate() {
         sendStatusTextToTelemetryManager(MAV_SEVERITY_INFO, "-------TASK TIMINGS-------");
         #endif
     }
+
+    // Process NVM commands
+    nvmDriver->ftlUpdate();
 
     // Increment scheduling counter
     smSchedulingCounter = (smSchedulingCounter + 1) % SM_SCHEDULING_RATE_HZ;

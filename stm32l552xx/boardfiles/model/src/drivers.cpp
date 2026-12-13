@@ -41,10 +41,8 @@ IMU *imuHandle = nullptr;
 Barometer *barometerHandle = nullptr;
 PowerModule *pmHandle = nullptr;
 Rangefinder *rangefinderHandle = nullptr;
-NVMFlash *nvmHandle = nullptr;
+NvmFlash *nvmHandle = nullptr;
 
-MessageQueue<NvmTxMsg> *nvmTxQueue = nullptr;
-MessageQueue<NvmRxMsg> *nvmRxQueues[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)] = {nullptr};
 MessageQueue<RCMotorControlMessage_t> *amRCQueueHandle = nullptr;
 MessageQueue<TMMessage_t> *tmQueueHandle = nullptr;
 MessageQueue<mavlink_message_t> *messageBufferHandle = nullptr;
@@ -52,6 +50,9 @@ MessageQueue<mavlink_message_t> *messageBufferHandle = nullptr;
 MessageQueue<SdReqMsg> *sdRequestQueueHandle = nullptr;
 MessageQueue<SdReqBuf> *sdBufferQueueHandle = nullptr;
 IMessageQueue<PollResult> *sdResponseQueuesHandle[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)] = {nullptr};
+
+MessageQueue<NvmTxMsg> *nvmTxQueue = nullptr;
+IMessageQueue<NvmRxMsg> *nvmRxQueues[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)] = {nullptr};
 
 // ----------------------------------------------------------------------------
 // Motor instances & group
@@ -128,7 +129,6 @@ void initDrivers()
         rangefinderHandle = new Rangefinder(&hi2c3);
     }
     barometerHandle = new Barometer(&hi2c2);
-    nvmHandle = new NVMFlash(&hspi3, GPIOC, GPIO_PIN_9);
 
     // Queues
     amRCQueueHandle = new MessageQueue<RCMotorControlMessage_t>(&amQueueId);
@@ -136,14 +136,15 @@ void initDrivers()
     messageBufferHandle = new MessageQueue<mavlink_message_t>(&messageBufferId);
     sdRequestQueueHandle = new MessageQueue<SdReqMsg>(&sdRequestQueueId);
     sdBufferQueueHandle = new MessageQueue<SdReqBuf>(&sdBufferQueueId);
-    nvmTxQueue = new MessageQueue<NvmTxMsg>(&nvmTxQueueId);
     for (int i = 0; i < static_cast<int>(ManagerId_e::NUM_MANAGERS); ++i) {
         sdResponseQueuesHandle[i] = new MessageQueue<PollResult>(&sdResponseQueueId[i]);
     }
-
+    nvmTxQueue = new MessageQueue<NvmTxMsg>(&nvmTxQueueId);
     for (int i = 0; i < static_cast<int>(ManagerId_e::NUM_MANAGERS); ++i) {
     	nvmRxQueues[i] = new MessageQueue<NvmRxMsg>(&nvmRxQueueIds[i]);
     }
+    
+    nvmHandle = new NvmFlash(&hspi3, GPIOC, GPIO_PIN_9, nvmTxQueue, nvmRxQueues);
 
     // File system
     sdFileSystemHandle = new SDFileSystem(sdRequestQueueHandle, sdBufferQueueHandle, sdResponseQueuesHandle);

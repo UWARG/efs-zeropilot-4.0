@@ -24,6 +24,8 @@ extern osMessageQueueId_t messageBufferId;
 extern osMessageQueueId_t sdRequestQueueId;
 extern osMessageQueueId_t sdBufferQueueId;
 extern osMessageQueueId_t sdResponseQueueId[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)];
+extern osMessageQueueId_t nvmTxQueueId;
+extern osMessageQueueId_t nvmRxQueueIds[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)];
 /* declare queues end */
 
 void initQueues();

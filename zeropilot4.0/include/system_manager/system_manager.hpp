@@ -47,7 +47,7 @@ class SystemManager {
             IPowerModule *pmDriver,
             IMessageQueue<RCMotorControlMessage_t> *amRCQueue,
             IMessageQueue<TMMessage_t> *tmQueue,
-			INVMFlash *nvmDriver
+			INvmFlash *nvmDriver
         );
 
         ~SystemManager();
@@ -64,7 +64,8 @@ class SystemManager {
         
         IMessageQueue<RCMotorControlMessage_t> *amRCQueue; // Queue driver for tx communication to the Attitude Manager
         IMessageQueue<TMMessage_t> *tmQueue; // Queue driver for tx communication to the Telemetry Manager
-        INVMFlash *nvmDriver; //NVM driver to backup log telemetry data
+        INvmFlash *nvmDriver; // raw driver, SM runs ftlUpdate()
+        NvmFlashHandle nvmFlash; // NVM driver to backup log telemetry data
 
         uint8_t smSchedulingCounter;
 

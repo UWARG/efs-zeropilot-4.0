@@ -49,8 +49,8 @@ public:
         IBarometer *barometerDriver,
         IMessageQueue<RCMotorControlMessage_t> *amQueue,
         IMessageQueue<TMMessage_t> *tmQueue,
-        MotorGroupInstance_t *mainMotorGroup,
-		INVMFlash *nvmDriver);
+		INvmFlash *nvmDriver,
+        MotorGroupInstance_t *mainMotorGroup);
 
 
     void amUpdate();
@@ -68,7 +68,6 @@ private:
     IRangefinder *rangefinderDriver;
     RangefinderData_t lastNewRangefinderData = {};
     IBarometer *barometerDriver;
-    INVMFlash *nvmDriver;
 
     FFTHarmonicNotch harmonicNotchFilter;
     FFTHarmonicNotchConfig harmonicNotchConfig;
@@ -77,6 +76,8 @@ private:
 
     IMessageQueue<RCMotorControlMessage_t> *amQueue;
     IMessageQueue<TMMessage_t> *tmQueue;
+    
+    NvmFlashHandle nvmFlash;
 
     Flightmode *activeCLAW; // Pointer to current active Control Law
     #ifdef PLANE
