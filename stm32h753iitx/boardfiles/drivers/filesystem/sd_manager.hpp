@@ -13,7 +13,7 @@ public:
         IMessageQueue<SdReqMsg> *reqQueue,
         IMessageQueue<SdReqBuf> *bufQueue,
         IMessageQueue<PollResult> *respQueues[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)],
-		INVMFlash *nvmDriver
+		INvmFlash *nvmDriver
     );
     
     // Services reqMsg, then drains any requests already waiting behind it

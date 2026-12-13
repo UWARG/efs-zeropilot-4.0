@@ -6,7 +6,7 @@ SDManager::SDManager(
     IMessageQueue<ExMemReqMsg> *reqQueue,
     IMessageQueue<ExMemReqBuf> *bufQueue,
     IMessageQueue<PollResult> *respQueues[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)],
-	INVMFlash *nvmDriver
+	INvmFlash *nvmDriver
 ) :
     systemUtilsDriver(systemUtilsDriver),
     requestQueue(reqQueue),

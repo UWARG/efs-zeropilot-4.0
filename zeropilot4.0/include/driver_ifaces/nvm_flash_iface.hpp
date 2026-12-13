@@ -29,26 +29,24 @@ struct NvmRxMsg {
 	uint16_t len;
 };
 
-class INVMFlash {
+class INvmFlash {
 protected:
-	INVMFlash() = default;
+	INvmFlash() = default;
 public:
-	virtual ~INVMFlash() = default;
+	virtual ~INvmFlash() = default;
 
 	virtual int format() = 0;
 	virtual int mount() = 0;
-	virtual void init() = 0;
+	virtual int init() = 0;
 
 	virtual int enqueue(ManagerId_e caller, NvmOpType_e op, AbstractMessage *msg) = 0;
 	virtual bool poll(ManagerId_e caller, NvmRxMsg *out) = 0;
 	virtual void ftlUpdate() = 0;
-
-	virtual void test_message() = 0;
 };
 
-class NVMFlashHandle {
+class NvmFlashHandle {
 public:
-	NVMFlashHandle(INVMFlash *nvmFlash, ManagerId_e id) : driver(nvmFlash), id(id) {}
+	NvmFlashHandle(INvmFlash *nvmFlash, ManagerId_e id) : driver(nvmFlash), id(id) {}
 
 	int write(AbstractMessage *msg) {
 		return driver->enqueue(id, NvmOpType_e::WRITE, msg);
@@ -79,6 +77,6 @@ public:
 	}
 
 private:
-	INVMFlash *driver;
+	INvmFlash *driver;
 	ManagerId_e id;
 };

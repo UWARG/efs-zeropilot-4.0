@@ -1,4 +1,4 @@
-// NVM_Flash.cpp
+// Nvm_Flash.cpp
 #include "nvm_flash.hpp"
 #include <string.h>
 
@@ -11,15 +11,17 @@
 #define CLEAR_FLAG 0x50
 #define SUBSECTOR_ERASE_4K 0x20
 
-NVMFlash::NVMFlash(SPI_HandleTypeDef *spiHandle, GPIO_TypeDef *csPort, uint16_t csPin) :
-	spiHandle(spiHandle), csPort(csPort), csPin(csPin) {
+NvmFlash::NvmFlash(SPI_HandleTypeDef *spiHandle, GPIO_TypeDef *csPort, uint16_t csPin, IMessageQueue<NvmTxMsg> *tx,
+					IMessageQueue<NvmRxMsg> *rx[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)]) :
+	spiHandle(spiHandle), csPort(csPort), csPin(csPin), txQueue(tx) {
 	mounted = false;
+
+	for (size_t i = 0; i < static_cast<size_t>(ManagerId_e::NUM_MANAGERS); i++) {
+		rxQueues[i] = rx[i];
+	}
 }
 
-IMessageQueue<NvmTxMsg> *NVMFlash::txQueue = nullptr;
-IMessageQueue<NvmRxMsg> *NVMFlash::rxQueues[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)] = {nullptr};
-
-int NVMFlash::format() {
+int NvmFlash::format() {
 	HAL_StatusTypeDef st = eraseFull();
 	if (st != HAL_OK) {
 		return -1;
@@ -34,7 +36,7 @@ int NVMFlash::format() {
 
 	return 0;
 }
-int NVMFlash::mount() {
+int NvmFlash::mount() {
 	uint32_t min_id  = 0xFFFFFFFFu;
 	uint32_t max_id  = 0u;
 	uint32_t min_idx = 0xFFFFFFFFu;
@@ -114,13 +116,11 @@ int NVMFlash::mount() {
 	return 0;
 }
 
-void NVMFlash::init() {
-	format();
-	mount();
-	attachQueues(nvmTxQueue, nvmRxQueues);
+int NvmFlash::init() {
+	return mount();
 }
 
-int NVMFlash::enqueue(ManagerId_e caller, NvmOpType_e op, AbstractMessage *msg) {
+int NvmFlash::enqueue(ManagerId_e caller, NvmOpType_e op, AbstractMessage *msg) {
 	if (!mounted) {
 		return -1;
 	}
@@ -151,7 +151,7 @@ int NVMFlash::enqueue(ManagerId_e caller, NvmOpType_e op, AbstractMessage *msg) 
 
 	return 0;
 }
-bool NVMFlash::poll(ManagerId_e caller, NvmRxMsg *out) {
+bool NvmFlash::poll(ManagerId_e caller, NvmRxMsg *out) {
 	if (!mounted) {
 		return false;
 	}
@@ -161,7 +161,7 @@ bool NVMFlash::poll(ManagerId_e caller, NvmRxMsg *out) {
 
 	return rxQueues[static_cast<size_t>(caller)]->get(out) == 0;
 }
-void NVMFlash::ftlUpdate() {
+void NvmFlash::ftlUpdate() {
 	if (!mounted) {
 		return;
 	}
@@ -197,24 +197,17 @@ void NVMFlash::ftlUpdate() {
 	rxQueues[static_cast<size_t>(txMsg.caller)]->push(&rxMsg);
 }
 
-void NVMFlash::attachQueues(IMessageQueue<NvmTxMsg> *tx, IMessageQueue<NvmRxMsg> *rx[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)]) {
-	txQueue = tx;
-	for (size_t i = 0; i < static_cast<size_t>(ManagerId_e::NUM_MANAGERS); i++) {
-		rxQueues[i] = rx[i];
-	}
-}
-
-void NVMFlash::csLow() {
+void NvmFlash::csLow() {
 	HAL_GPIO_WritePin(csPort, csPin, GPIO_PIN_RESET);
 }
-void NVMFlash::csHigh() {
+void NvmFlash::csHigh() {
 	HAL_GPIO_WritePin(csPort, csPin, GPIO_PIN_SET);
 }
 
-HAL_StatusTypeDef NVMFlash::tx(const uint8_t *buf, uint16_t len) {
+HAL_StatusTypeDef NvmFlash::tx(const uint8_t *buf, uint16_t len) {
 	return HAL_SPI_Transmit(spiHandle, (uint8_t*) buf, len, 1000);
 }
-HAL_StatusTypeDef NVMFlash::rx(uint8_t *buf, uint16_t len) {
+HAL_StatusTypeDef NvmFlash::rx(uint8_t *buf, uint16_t len) {
 	return HAL_SPI_Receive(spiHandle, buf, len, 1000);
 }
 
@@ -223,7 +216,7 @@ HAL_StatusTypeDef NVMFlash::rx(uint8_t *buf, uint16_t len) {
  * bit0 (LSB) = write in progress: 1 when busy (write, program, or erase in progress), 0 when ready
  * bit1 = write latch, 0 when cleared, 1 when set
  */
-uint8_t NVMFlash::readSR() {
+uint8_t NvmFlash::readSR() {
     uint8_t sr = 0, cmd = READ_STATUS;
     csLow();
     tx(&cmd);
@@ -237,7 +230,7 @@ uint8_t NVMFlash::readSR() {
  * bit 8 (MSB) = status bit, 1 means ready, 0 means busy
  * this is different from the read status register, it gives more error codes
  */
-uint8_t NVMFlash::readFSR() {
+uint8_t NvmFlash::readFSR() {
     uint8_t fsr = 0, cmd = FLAG_STATUS;
     csLow();
     tx(&cmd);
@@ -250,7 +243,7 @@ uint8_t NVMFlash::readFSR() {
  * function to clear the flag status register
  * when run into an error and want to try again, good to use this
  */
-void NVMFlash::clearFSR() {
+void NvmFlash::clearFSR() {
     uint8_t cmd = CLEAR_FLAG;
     csLow(); tx(&cmd); csHigh();
 }
@@ -259,7 +252,7 @@ void NVMFlash::clearFSR() {
  * function to enable writes, should call this before every write
  * returns true = write is enabled
  */
-bool NVMFlash::writeEnable() {
+bool NvmFlash::writeEnable() {
     uint8_t cmd = WRITE_ENABLE;
     csLow(); tx(&cmd); csHigh();
     // make sure that the write enable latch is set (bit 1 of the status register)
@@ -270,7 +263,7 @@ bool NVMFlash::writeEnable() {
  * function to wait a specific time and keep checking the SR register
  * use this to poll status reg after performing a read/write/erase
  */
-HAL_StatusTypeDef NVMFlash::waitReady(uint32_t timeout_ms) {
+HAL_StatusTypeDef NvmFlash::waitReady(uint32_t timeout_ms) {
     uint32_t t0 = HAL_GetTick();
     while(1) {
         if ((readSR() & 0x01) == 0) {	// finished when bit 0 of status reg is reset
@@ -292,7 +285,7 @@ HAL_StatusTypeDef NVMFlash::waitReady(uint32_t timeout_ms) {
  * make sure to enable write before calling this
  * the least significant 12 bits of add24 will be ignored (need multiples of 4096)
  */
-HAL_StatusTypeDef NVMFlash::erase4k(uint32_t addr24) {
+HAL_StatusTypeDef NvmFlash::erase4k(uint32_t addr24) {
     if (!writeEnable()) return HAL_ERROR;
     uint8_t cmd[4] = { SUBSECTOR_ERASE_4K,
                        (uint8_t)(addr24 >> 16),
@@ -302,7 +295,7 @@ HAL_StatusTypeDef NVMFlash::erase4k(uint32_t addr24) {
     return waitReady(400); // should be plenty for 4KB erase
 }
 
-HAL_StatusTypeDef NVMFlash::eraseFull() {
+HAL_StatusTypeDef NvmFlash::eraseFull() {
 	if (!writeEnable()) return HAL_ERROR;
 
 	uint8_t cmd[1] = { 0xC7 };
@@ -316,7 +309,7 @@ HAL_StatusTypeDef NVMFlash::eraseFull() {
  * the 24 bit address can be anywhere in the range, but there are page alignment rules
  * no automatic wrap into the next page
  */
-HAL_StatusTypeDef NVMFlash::pageProgram(uint32_t addr24, const uint8_t *data, uint16_t len) {
+HAL_StatusTypeDef NvmFlash::pageProgram(uint32_t addr24, const uint8_t *data, uint16_t len) {
     if (len == 0 || len > 256) return HAL_ERROR;
     if (!writeEnable()) return HAL_ERROR;
 
@@ -338,7 +331,7 @@ HAL_StatusTypeDef NVMFlash::pageProgram(uint32_t addr24, const uint8_t *data, ui
  * function to read data
  * addr24 is where the data will start from, and increment
  */
-void NVMFlash::readData(uint32_t addr24, uint8_t *out, uint16_t len) {
+void NvmFlash::readData(uint32_t addr24, uint8_t *out, uint16_t len) {
     uint8_t hdr[4] = { READ_PAGE,
                        (uint8_t)(addr24 >> 16),
                        (uint8_t)(addr24 >> 8),
@@ -349,7 +342,7 @@ void NVMFlash::readData(uint32_t addr24, uint8_t *out, uint16_t len) {
     csHigh();
 }
 
-int NVMFlash::writeRaw(const uint8_t *data, uint16_t len, uint32_t *outId) {
+int NvmFlash::writeRaw(const uint8_t *data, uint16_t len, uint32_t *outId) {
 	// ensure that chip is mounted
 	if (!mounted) {
 		return -1;   // not mounted yet
@@ -433,7 +426,7 @@ int NVMFlash::writeRaw(const uint8_t *data, uint16_t len, uint32_t *outId) {
 
 	return 0;
 }
-int NVMFlash::readRaw(uint32_t id, uint8_t *out, uint16_t *len) {
+int NvmFlash::readRaw(uint32_t id, uint8_t *out, uint16_t *len) {
 	if (!mounted) {
 		// Ensures the chip is mounted
 		return -1;
@@ -474,7 +467,7 @@ int NVMFlash::readRaw(uint32_t id, uint8_t *out, uint16_t *len) {
 	return 0;
 }
 
-int NVMFlash::eraseRaw(uint32_t id) {
+int NvmFlash::eraseRaw(uint32_t id) {
 	HAL_StatusTypeDef wait_result = waitReady(MAX_TIMEOUT);
 
 	if(wait_result != HAL_OK) {
@@ -520,15 +513,18 @@ int NVMFlash::eraseRaw(uint32_t id) {
 	//erase ran into an error
 	case HAL_ERROR:
 		return -4;
+		
+	case HAL_BUSY:
+		return -5;
 
 	//erase timed out
 	case HAL_TIMEOUT:
-		return -5;
+		return -6;
 	}
 
 	return 0;
 }
-int NVMFlash::updateRaw(uint32_t id, const uint8_t *data, uint16_t len) {
+int NvmFlash::updateRaw(uint32_t id, const uint8_t *data, uint16_t len) {
 	//check mount
 	if (!mounted) {
 		return -1;
@@ -608,11 +604,11 @@ int NVMFlash::updateRaw(uint32_t id, const uint8_t *data, uint16_t len) {
  * - int len: the length of input data array
  * returns LSB-first (reflected) CRC result.
  */
-uint32_t NVMFlash::crc32(const uint8_t *data, uint32_t len) {
+uint32_t NvmFlash::crc32(const uint8_t *data, uint32_t len) {
 	//append 8 zero bits by shifting to the left
 	uint32_t crc = 0xFFFFFFFF;
 
-    for (int i = 0; i < len; i++) {
+    for (size_t i = 0; i < len; i++) {
         crc ^= data[i];
         for (int j = 0; j < 8; j++) {
             if (crc & 1)
@@ -625,18 +621,6 @@ uint32_t NVMFlash::crc32(const uint8_t *data, uint32_t len) {
     return crc ^ 0xFFFFFFFF;
 }
 
-inline uint32_t NVMFlash::indexToBaseAddr(uint32_t unit_index) {
+inline uint32_t NvmFlash::indexToBaseAddr(uint32_t unit_index) {
     return (unit_index * FTL_UNIT_SIZE);  // FTL_DATA_BASE is 0, so this is fine
-}
-
-// void NVMFlash::test_message(){
-// 	BatteryLog send(0, 5, 10, 50);
-// 	int write_res = write(&send);
-
-// 	BatteryLog recv(0, 0, 0, 0);
-// 	int read_res = read(&recv);
-// }
-
-void NVMFlash::test_message(){
-
 }

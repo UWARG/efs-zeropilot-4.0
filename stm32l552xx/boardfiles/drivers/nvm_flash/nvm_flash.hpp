@@ -1,37 +1,31 @@
-// NVM_Flash.hpp
+// Nvm_Flash.hpp
 #pragma once
 
 #include "stm32l5xx_hal.h"
 
 #include "nvm_flash_iface.hpp"
-#include "battery_log.hpp"
 #include <queue_iface.hpp>
-#include "drivers.hpp"
 
-class NVMFlash : public INVMFlash {
+class NvmFlash : public INvmFlash {
 public:
-	NVMFlash(SPI_HandleTypeDef *spiHandle, GPIO_TypeDef *csPort, uint16_t csPin);
+	NvmFlash(SPI_HandleTypeDef *spiHandle, GPIO_TypeDef *csPort, uint16_t csPin,
+		IMessageQueue<NvmTxMsg> *tx, IMessageQueue<NvmRxMsg> *rx[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)]);
 
 	int format() override;
 	int mount() override;
-	void init() override;
+	int init() override;
 
 	int enqueue(ManagerId_e caller, NvmOpType_e op, AbstractMessage *msg) override;
 	bool poll(ManagerId_e caller, NvmRxMsg *out) override;
 	void ftlUpdate() override;
 
-	static void attachQueues(IMessageQueue<NvmTxMsg> *tx, IMessageQueue<NvmRxMsg> *rx[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)]);
-
-	void test_message() override;
-
-protected:
-	static IMessageQueue<NvmTxMsg> *txQueue;
-	static IMessageQueue<NvmRxMsg> *rxQueues[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)];
-
 private:
 	SPI_HandleTypeDef *spiHandle;
 	GPIO_TypeDef *csPort;
 	uint16_t csPin;
+
+	IMessageQueue<NvmTxMsg> *txQueue;
+	IMessageQueue<NvmRxMsg> *rxQueues[static_cast<size_t>(ManagerId_e::NUM_MANAGERS)];
 
 	bool mounted;
 
