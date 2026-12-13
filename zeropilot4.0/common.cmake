@@ -59,6 +59,7 @@ set(ZP_SRC
 )
 set(ZP_INC
     "include/driver_ifaces/"
+    "include/nvm_msgs/"
     "include/thread_msgs/"
     ${AM_INC}
     ${SM_INC}
