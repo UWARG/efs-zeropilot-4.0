@@ -53,6 +53,9 @@ ZP_Error MagCal::update(MagData_t &data) {
 
     float field[3] = {sample.x, sample.y, sample.z};
 
+    // The fit models the distortion of the uncorrected field, so accumulate
+    // before applying the correction.
+    
     if (state == MAG_CAL_STATE_COLLECTING) {
         addSample(field, sample.timestamp);
     }
