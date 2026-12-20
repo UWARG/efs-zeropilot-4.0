@@ -54,7 +54,10 @@ class Ist8310 : public IMagnetometer {
         enum ReadState_e {
             kIdle,
             kStartTx,
-            kWaitConversion,
+            kPollStatus,
+            kStatusPointerTx,
+            kStatusRx,
+            kReadMeasurement,
             kPointerTx,
             kDataRx,
         };
@@ -62,7 +65,7 @@ class Ist8310 : public IMagnetometer {
         ZP_Error probe();
         ZP_Error configure();
         ZP_Error startMeasurement();
-        ZP_Error readMeasurement();
+        ZP_Error startRegisterRead(IST8310_Register_e reg);
         void decode();
         ZP_Error resetBus();
         ZP_Error writeRegister(uint8_t reg, uint8_t value);
@@ -76,8 +79,9 @@ class Ist8310 : public IMagnetometer {
         volatile ReadState_e state;
         volatile bool sample_ready;
         volatile uint32_t pending_error;
-        uint32_t conversion_done_ms;
+        volatile uint32_t conversion_start_ms;
         uint32_t transfer_start_ms;
+        uint8_t status_buffer;
         uint8_t tx_buffer[2];
         uint8_t rx_buffer[DATA_BYTES];
         MagData_t mag_data;

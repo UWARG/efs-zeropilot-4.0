@@ -8,8 +8,7 @@
 namespace {
     constexpr uint32_t kI2cTimeoutMilliseconds = 100U;
     constexpr uint32_t kResetDelayMilliseconds = 50U;
-    // Datasheet minimum is 6 ms with 16x averaging, with margin on top of that
-    constexpr uint32_t kConversionTimeMilliseconds = 10U;
+    constexpr uint32_t kConversionTimeoutMilliseconds = 100U;
     constexpr uint32_t kTransferTimeoutMilliseconds = 100U;
 }  // namespace
 
@@ -20,8 +19,9 @@ Ist8310::Ist8310(I2C_HandleTypeDef *i2c, uint8_t address)
       state(kIdle),
       sample_ready(false),
       pending_error(0U),
-      conversion_done_ms(0U),
+      conversion_start_ms(0U),
       transfer_start_ms(0U),
+      status_buffer(0U),
       tx_buffer{0},
       rx_buffer{0},
       mag_data{} {}
@@ -84,25 +84,33 @@ ZP_Error Ist8310::readData(MagData_t &data) {
         mag_data.isNew = false;
     }
 
-    const uint32_t now = HAL_GetTick();
-
     switch (state) {
         case kIdle:
             error |= startMeasurement();
             break;
 
-        case kWaitConversion:
-            if (static_cast<int32_t>(now - conversion_done_ms) >= 0) {
-                error |= readMeasurement();
+        case kPollStatus:
+            // Retry once per readData() call without extending the conversion timeout.
+            if (HAL_GetTick() - conversion_start_ms >= kConversionTimeoutMilliseconds) {
+                state = kIdle;
+                error |= ZP_ERROR_TIMEOUT;
+            } else {
+                error |= startRegisterRead(REG_STATUS1);
             }
             break;
 
+        case kReadMeasurement:
+            error |= startRegisterRead(REG_DATA_X_LOW);
+            break;
+
         case kStartTx:
+        case kStatusPointerTx:
+        case kStatusRx:
         case kPointerTx:
         case kDataRx:
             // A transfer is in flight. If it has not finished in time, the bus is
             // stuck (the HAL can stay busy forever), so reset the peripheral and retry.
-            if ((now - transfer_start_ms) > kTransferTimeoutMilliseconds) {
+            if (HAL_GetTick() - transfer_start_ms > kTransferTimeoutMilliseconds) {
                 error |= resetBus();
                 state = kIdle;
                 error |= ZP_ERROR_TIMEOUT;
@@ -175,11 +183,10 @@ ZP_Error Ist8310::startMeasurement() {
     return status;
 }
 
-ZP_Error Ist8310::readMeasurement() {
-    // Point the register pointer at the first data byte, then read the data
-    tx_buffer[0] = REG_DATA_X_LOW;
+ZP_Error Ist8310::startRegisterRead(IST8310_Register_e reg) {
+    tx_buffer[0] = reg;
     transfer_start_ms = HAL_GetTick();
-    state = kPointerTx;
+    state = reg == REG_STATUS1 ? kStatusPointerTx : kPointerTx;
 
     const ZP_Error status = halToZpError(HAL_I2C_Master_Transmit_IT(
         i2c_handle, static_cast<uint16_t>(address) << 1U, tx_buffer, 1U));
@@ -198,19 +205,23 @@ ZP_Error Ist8310::resetBus() {
 void Ist8310::masterTxCpltCallback() {
     switch (state) {
         case kStartTx:
-            conversion_done_ms = HAL_GetTick() + kConversionTimeMilliseconds;
-            state = kWaitConversion;
+            conversion_start_ms = HAL_GetTick();
+            state = kPollStatus;
             break;
 
-        case kPointerTx:
-            state = kDataRx;
+        case kStatusPointerTx:
+        case kPointerTx: {
+            const bool reading_status = state == kStatusPointerTx;
+            state = reading_status ? kStatusRx : kDataRx;
             if (HAL_I2C_Master_Receive_IT(i2c_handle,
                                           static_cast<uint16_t>(address) << 1U,
-                                          rx_buffer, DATA_BYTES) != HAL_OK) {
+                                          reading_status ? &status_buffer : rx_buffer,
+                                          reading_status ? 1U : DATA_BYTES) != HAL_OK) {
                 state = kIdle;
                 pending_error |= (ZP_ERROR_EXT_API | ZP_ERROR_FAIL).raw();
             }
             break;
+        }
 
         default:
             break;
@@ -218,15 +229,18 @@ void Ist8310::masterTxCpltCallback() {
 }
 
 void Ist8310::masterRxCpltCallback() {
-    if (state == kDataRx) {
+    if (state == kStatusRx) {
+        state = (status_buffer & STATUS_DATA_READY) != 0U ? kReadMeasurement : kPollStatus;
+    } else if (state == kDataRx) {
         sample_ready = true;
+        state = kIdle;
     }
-    state = kIdle;
 }
 
 void Ist8310::errorCallback() {
     // The bus can be shared, so only react when one of our transfers is in flight
-    if (state != kStartTx && state != kPointerTx && state != kDataRx) {
+    if (state != kStartTx && state != kStatusPointerTx && state != kStatusRx &&
+        state != kPointerTx && state != kDataRx) {
         return;
     }
 
