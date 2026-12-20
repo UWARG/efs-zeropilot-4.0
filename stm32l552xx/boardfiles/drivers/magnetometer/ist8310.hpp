@@ -51,15 +51,15 @@ class Ist8310 : public IMagnetometer {
 
         static constexpr uint8_t DATA_BYTES = 6;
 
-        enum ReadState_e {
-            kIdle,
-            kStartTx,
-            kPollStatus,
-            kStatusPointerTx,
-            kStatusRx,
-            kReadMeasurement,
-            kPointerTx,
-            kDataRx,
+        enum class ReadState_e {
+            Idle,
+            StartTx,
+            PollStatus,
+            StatusPointerTx,
+            StatusRx,
+            ReadMeasurement,
+            PointerTx,
+            DataRx,
         };
 
         ZP_Error probe();
