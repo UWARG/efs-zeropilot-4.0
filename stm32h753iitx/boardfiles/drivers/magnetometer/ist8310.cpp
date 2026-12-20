@@ -230,7 +230,7 @@ void Ist8310::masterTxCpltCallback() {
 
 void Ist8310::masterRxCpltCallback() {
     if (state == ReadState_e::StatusRx) {
-        state = (status_buffer & STATUS_DATA_READY) != 0U ? ReadState_e::ReadMeasurement : ReadState_e::PollStatus;
+        state = (status_buffer & STATUS_DATA_READY) ? ReadState_e::ReadMeasurement : ReadState_e::PollStatus;
     } else if (state == ReadState_e::DataRx) {
         sample_ready = true;
         state = ReadState_e::Idle;
