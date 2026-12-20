@@ -79,6 +79,7 @@ ZP_Error Ist8310::readData(MagData_t &data) {
     if (sample_ready) {
         sample_ready = false;
         decode();
+        mag_data.isNew = true;
     } else {
         mag_data.isNew = false;
     }
