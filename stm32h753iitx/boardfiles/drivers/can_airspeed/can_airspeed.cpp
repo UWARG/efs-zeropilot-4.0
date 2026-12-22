@@ -3,11 +3,8 @@
 #include "uavcan.equipment.air_data.RawAirData.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include <algorithm>
 #include <cmath>
-
-uavcan_equipment_air_data_RawAirData msg = {};
-uint16_t samples = 0;
-float globalPressureSum = 0;
 
 CanAirspeed::CanAirspeed(ISystemUtils *systemUtils) : systemUtils(systemUtils) {
     if (canControllerHandle == nullptr) { 
@@ -39,79 +36,75 @@ ZP_Error CanAirspeed::onTransfer(CanardRxTransfer *transfer) {
     }
 }
 
-ZP_Error CanAirspeed::calibrate(AirspeedData_t &data) {
-    // Take 50 samples at rest, and record the base / offset airspeed data
-    // Add that to 
+void CanAirspeed::addCalibrationSample(float differentialPressurePa) {
+    if (numSamples == 0) {
+        calibrationSum = 0.0f;
+        calibrationMin = differentialPressurePa;
+        calibrationMax = differentialPressurePa;
+    }
 
+    calibrationSum += differentialPressurePa;
+    calibrationMin = std::min(calibrationMin, differentialPressurePa);
+    calibrationMax = std::max(calibrationMax, differentialPressurePa);
+    numSamples++;
+
+    if (numSamples < AIRSPEED_CALIBRATION_SAMPLES) {
+        return;
+    }
+
+    const float offset = calibrationSum / static_cast<float>(numSamples);
+    const float spread = calibrationMax - calibrationMin;
+    numSamples = 0; // Start a new window if this one is rejected
+
+    if (std::fabs(offset) <= AIRSPEED_MAX_OFFSET_PA && spread <= AIRSPEED_MAX_CALIBRATION_SPREAD_PA) {
+        differentialPressureOffset = offset;
+        calibrated = true;
+    }
 }
 
 ZP_Error CanAirspeed::decodeRawAirData(CanardRxTransfer *transfer) {
-    //uavcan_equipment_air_data_RawAirData msg = {};
+    uavcan_equipment_air_data_RawAirData msg = {};
 
-    if(calibrated){
-        // 1. Extract airspeed data from transfer
-        if(uavcan_equipment_air_data_RawAirData_decode(transfer, &msg)){
-            return ZP_ERROR_PARSE; //when true is returned, that actually indicates an error
-        }
+    // Decode returns true on error
+    if (uavcan_equipment_air_data_RawAirData_decode(transfer, &msg)) {
+        return ZP_ERROR_PARSE;
+    }
 
-        //whenever the airspeed is decoded successfully, it proceeds as follows
-        // 2. Fetch time to determine if data is new
-        std::uint32_t time = systemUtils->getCurrentTimestampMs();
+    const bool pressureIsFinite = std::isfinite(msg.differential_pressure);
 
-        float correctedDifferentialPressure = msg.differential_pressure + differentialPressureOffset;
-
-        // 3. Check if differential pressure is valid
-        const bool pressureIsFinite = std::isfinite(correctedDifferentialPressure);
-        const bool pressureIsNegative = correctedDifferentialPressure < 0.0f;
-        
-        if (!pressureIsFinite || pressureIsNegative) {
+    if (!calibrated) {
+        if (!pressureIsFinite) {
             return ZP_ERROR_INVALID_DATA;
         }
 
-        // 4. Calculate indicated airspeed from raw air data
-        const float indicatedAirspeedMps = 
-            std::sqrt((2.0f * correctedDifferentialPressure) / STANDARD_AIR_DENSITY_KG_M3);
-
-        
-
-        AirspeedData_t newData = {};
-
-        newData.indicatedAirspeedMps   = indicatedAirspeedMps;
-        newData.differentialPressurePa = correctedDifferentialPressure;
-        newData.pitotTemperatureK      = msg.pitot_temperature;
-        newData.staticAirTemperatureK  = msg.static_air_temperature;
-        newData.staticPressurePa       = msg.static_pressure;
-        newData.timestampMs            = time;
-
-        newData.isNew = true;
-        newData.isValid = true;
-        // Maybe there will be some other criteria for is valid idk
-
-        taskENTER_CRITICAL();
-        airspeedData = newData;
-        lastAirSpeedMs = time;
-        taskEXIT_CRITICAL();
-
-        return ZP_ERROR_OK; 
-    } else {
-        if(numSamples < AIRSPEED_SAMPLES){
-            // 1. Extract airspeed data from transfer
-            if(uavcan_equipment_air_data_RawAirData_decode(transfer, &msg)){
-                return ZP_ERROR_PARSE; //when true is returned, that actually indicates an error
-            }
-            
-            numSamples++;
-            calibratedPressureSum += msg.differential_pressure;
-
-            return ZP_ERROR_NOT_READY;
-        }
-        else {
-            differentialPressureOffset = calibratedPressureSum / numSamples;
-            calibrated = true;
-
-            return ZP_ERROR_NOT_READY;
-        }
+        addCalibrationSample(msg.differential_pressure);
+        return ZP_ERROR_NOT_READY;
     }
+
+    const std::uint32_t time = systemUtils->getCurrentTimestampMs();
+    const float correctedPressure = msg.differential_pressure - differentialPressureOffset;
+
+    AirspeedData_t newData = {};
+    newData.differentialPressurePa = correctedPressure;
+    newData.pitotTemperatureK      = msg.pitot_temperature;
+    newData.staticAirTemperatureK  = msg.static_air_temperature;
+    newData.staticPressurePa       = msg.static_pressure;
+    newData.timestampMs            = time;
+    newData.isNew                  = true;
+    newData.isValid                = pressureIsFinite && correctedPressure >= AIRSPEED_MIN_PRESSURE_PA;
+
+    if (newData.isValid) {
+        newData.indicatedAirspeedMps =
+            std::sqrt((2.0f * std::max(correctedPressure, 0.0f)) / STANDARD_AIR_DENSITY_KG_M3);
+    }
+
+    // Invalid samples are stored too, so the reader sees the fault instead of the last good value
+    taskENTER_CRITICAL();
+    airspeedData = newData;
+    lastAirSpeedMs = time;
+    taskEXIT_CRITICAL();
+
+    return newData.isValid ? ZP_ERROR_OK : ZP_ERROR_INVALID_DATA;
 }
 
 ZP_Error CanAirspeed::readAirspeedData(AirspeedData_t &data) {
