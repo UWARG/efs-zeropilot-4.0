@@ -124,9 +124,6 @@ void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
       setSpiTxFlag(1);
   }
 #endif
-  if (hspi->Instance == SPI2) {
-    imuHandle->txRxCallback();
-  }
 }
 
 void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c) {

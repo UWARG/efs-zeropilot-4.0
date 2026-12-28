@@ -1,7 +1,12 @@
 #pragma once
+// STM32 builds only, the host lint build has no HAL
+#if __has_include("main.h")
 #include <stdint.h>
+#include <functional>
 #include "zp_error.h"
 #include "main.h"
+
+typedef std::function<void(ZP_Error)> SpiCallback_t;
 
 inline ZP_Error halToZpError(HAL_StatusTypeDef status, uint32_t errorCode) {
     typedef struct {
@@ -43,8 +48,23 @@ class ISpi {
         ZP_Error transceive(uint8_t* txBuf, uint8_t* rxBuf, uint16_t size, uint32_t timeout);
         ZP_Error transceiveDMA(uint8_t* txBuf, uint8_t* rxBuf, uint16_t size);
 
-    private: 
+        // Required before transceiveDMA. The callback runs in an ISR after CS is raised.
+        // Call during init while the bus is idle, the ISpi must never be destroyed afterwards.
+        ZP_Error registerCallback(SpiCallback_t newCallback);
+
+    private:
         GPIO_TypeDef* csGPIOPort;
         uint16_t csGPIOPin;
         SPI_HandleTypeDef* hspi;
+
+        // Every device that registered a callback
+        static ISpi* deviceList;
+        ISpi* nextDevice = nullptr;
+        SpiCallback_t callback;
+        volatile bool dmaActive = false;
+
+        static void txRxCpltHandler(SPI_HandleTypeDef* hspi);
+        static void errorHandler(SPI_HandleTypeDef* hspi);
+        static void finishTransfer(SPI_HandleTypeDef* hspi, ZP_Error status);
 };
+#endif

@@ -77,7 +77,6 @@ IMU::IMU(SPI_HandleTypeDef *spiHandle,
         float uiFiltCutoffHz, 
         ImuUiFiltOrder_t uiFiltOrder
 ) :
-    spi(spiHandle),
     spiBus{csPort, csPin, spiHandle},
     imuId(imuId),
     imuOdr(odrConfig),
@@ -96,6 +95,8 @@ IMU::IMU(SPI_HandleTypeDef *spiHandle,
 ZP_Error IMU::init() {
     ZP_Error csErr = spiBus.csHigh();
     if (csErr != ZP_ERROR_OK) return csErr;
+    ZP_Error cbErr = registerCallback([this](ZP_Error status) { txRxCallback(status); });
+    if (cbErr != ZP_ERROR_OK) return cbErr;
     SystemUtils::dwtInit();
     reset();
     setAAF();
@@ -187,10 +188,12 @@ ZP_Error IMU::scaleIMUData(const RawImuBatch_t &rawDataBatch, ScaledImuBatch_t &
     return ZP_ERROR_OK;
 }
 
-void IMU::txRxCallback() {
-    if (spiBus.csHigh() != ZP_ERROR_OK) {
-        dmaDone = true; 
-        rxFlag = COUNT; 
+void IMU::txRxCallback(ZP_Error status) {
+    if (status != ZP_ERROR_OK) {
+        // Reset to COUNT so the next transfer can be attempted
+        dmaDone = true;
+        rxFlag = COUNT;
+        fifoSize = 0;
         return;
     }
     switch (rxFlag) {
@@ -209,8 +212,8 @@ void IMU::txRxCallback() {
     }
 }
 
-SPI_HandleTypeDef *IMU::getSPI() {
-    return spi;
+ZP_Error IMU::registerCallback(SpiCallback_t callback) {
+    return spiBus.registerCallback(callback);
 }
 
 bool IMU::getDmaFlag() {
@@ -287,7 +290,7 @@ void IMU::dmaTransfer() {
         case COUNT: {
             imuTxBuffer[0] = UB0_REG_FIFO_COUNTH | 0b10000000;
             // 3 bytes to read both COUNTH and COUNTL registers, byte 0 is dummy
-            if (spiBus.transceiveDMA((uint8_t *)imuTxBuffer, (uint8_t *)imuRxBuffer, 3) != (ZP_ERROR_EXT_API | ZP_ERROR_OK)) {
+            if (spiBus.transceiveDMA((uint8_t *)imuTxBuffer, (uint8_t *)imuRxBuffer, 3) != ZP_ERROR_OK) {
                 dmaDone = true; // Allow next transfer to be attempted
                 rxFlag = COUNT; // Reset state to COUNT
                 fifoSize = 0;
@@ -301,7 +304,7 @@ void IMU::dmaTransfer() {
 
             imuTxBuffer[0] = UB0_REG_FIFO_DATA | 0b10000000;
 
-            if (spiBus.transceiveDMA((uint8_t *)imuTxBuffer, (uint8_t *)imuRxBuffer, fifoSize * PACKET_SIZE + 1) != (ZP_ERROR_EXT_API | ZP_ERROR_OK)) {
+            if (spiBus.transceiveDMA((uint8_t *)imuTxBuffer, (uint8_t *)imuRxBuffer, fifoSize * PACKET_SIZE + 1) != ZP_ERROR_OK) {
                 dmaDone = true; // Allow next transfer to be attempted
                 rxFlag = COUNT; // Reset state to COUNT
                 fifoSize = 0;

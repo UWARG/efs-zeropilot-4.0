@@ -40,9 +40,10 @@ class IMU : public IIMU {
 		ZP_Error readRawData(RawImuBatch_t &rawDataBatch) override; // non-blocking
 		ZP_Error scaleIMUData(const RawImuBatch_t &rawDataBatch, ScaledImuBatch_t &scaledDataBatch) override;
 	
-		void txRxCallback(); // Called in HAL_SPI_TxRxCpltCallback
-	
-		SPI_HandleTypeDef *getSPI();
+		// Called by ISpi in an ISR once a DMA transfer ends
+		void txRxCallback(ZP_Error status);
+
+		ZP_Error registerCallback(SpiCallback_t callback);
 		bool getDmaFlag();
 
 		void beginRead();
@@ -56,7 +57,6 @@ class IMU : public IIMU {
 		static constexpr uint8_t UIFILT_BW_SEL_COUNT = 8; // Usable GYRO/ACCEL_UI_FILT_BW values, 8-15 are reserved or low latency
 		
 	private:
-		SPI_HandleTypeDef *spi;
 		ISpi spiBus;
 		const uint8_t imuId;
 		const ImuOdrConfig_t imuOdr;
