@@ -10,6 +10,10 @@ struct SdReqMsg {
     uint64_t offset;    // For lseek operation
     uint8_t modeFlags = 0;
     bool sendResp = true;
+
+    // for rename operation
+    char srcPath[MAX_RENAME_PATH_LEN + 1];
+    char dstPath[MAX_RENAME_PATH_LEN + 1];
 };
 
 struct SdReqBuf {

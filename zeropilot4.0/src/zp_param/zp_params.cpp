@@ -7,6 +7,8 @@
 namespace ZP_PARAM {
 
     static Param_t params[static_cast<uint16_t>(ZP_PARAM_ID::PARAM_COUNT)];
+    static ParamPersistCb_t persistHook = nullptr;
+    static void* persistHookContext = nullptr;
 
     namespace {
         static ZP_Error initParam(ZP_PARAM_ID id, const char* name, float default_val, uint8_t type);
@@ -262,6 +264,14 @@ namespace ZP_PARAM {
         return result;
     }
 
+
+    ZP_Error setPersistHookInternal(void *context, ParamPersistCb_t hook) {
+        if (!hook) return ZP_ERROR_NULLPTR;
+        persistHook = hook;
+        persistHookContext = context;
+        return ZP_ERROR_OK;
+    }
+
     ZP_Error get(ZP_PARAM_ID id, float& out_value) {
         uint16_t index = static_cast<uint16_t>(id);
 
@@ -290,6 +300,9 @@ namespace ZP_PARAM {
 
                     if (result == ZP_ERROR_OK) {
                         params[i].paramValue = new_value;
+                        if (persistHook != nullptr) {
+                            persistHook(persistHookContext, i);
+                        }
                     }
                     break;
                 }

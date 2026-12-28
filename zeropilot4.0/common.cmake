@@ -41,6 +41,7 @@ set(TM_INC
 # zp param files
 set(ZP_PARAM_SRC
     "src/zp_param/zp_params.cpp"
+    "src/zp_param/param_persist.cpp"
 )
 set(ZP_PARAM_INC
     "include/zp_param/"

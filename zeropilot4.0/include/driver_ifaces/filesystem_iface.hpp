@@ -36,9 +36,10 @@ class IFileSystem {
         virtual ZP_Error mkdir (const char* path) = 0; // Create a sub directory
         virtual ZP_Error stat (const char* path, FileInfo_t* fno) = 0; // Get file status
         virtual bool available() = 0; // Check if the filesystem is available for use (e.g. SD card is mounted)
+        virtual ZP_Error close (ManagerId_e id, File* fp, ReqOptions_e options = ReqOptions_e::SYNC) = 0; // Close an open file object
+        virtual ZP_Error rename(ManagerId_e id, const char* srcPath, const char* dstPath, ReqOptions_e options = ReqOptions_e::ASYNC) = 0; // Rename an existing file, replacing dstPath if it already exists
 
         /* TODO: Verify in later PR
-        virtual ZP_Error close (File* fp) = 0; // Close an open file object
         virtual ZP_Error read (File* fp, void* buff, uint32_t btr, uint32_t* br) = 0; // Read data from the file
         virtual ZP_Error seek_and_write (ManagerId_e id, File* fp, const void* buff, uint32_t bytesToWrite, uint64_t ofs, ReqOptions_e options = ReqOptions_e::ASYNC) = 0; // Seek and write data to the file
         virtual ZP_Error lseek (ManagerId_e id, File* fp, uint64_t ofs, ReqOptions_e options = ReqOptions_e::ASYNC) = 0; // Move file pointer of the file object

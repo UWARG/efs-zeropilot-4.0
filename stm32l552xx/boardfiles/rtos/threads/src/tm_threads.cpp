@@ -16,6 +16,7 @@ void tmMainLoopWrapper(void *arg)
   while(true)
   {
     tmHandle->tmUpdate();
+    paramPersistHandle->tick();
     nextWakeUp += timeToTicks(TM_UPDATE_LOOP_DELAY_MS);
     osDelayUntil(nextWakeUp);
   }

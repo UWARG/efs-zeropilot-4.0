@@ -255,6 +255,54 @@ bool SDFileSystem::available() {
     return mounted;
 }
 
+ZP_Error SDFileSystem::close(ManagerId_e id, File* fp, ReqOptions_e options) {
+    if (!fp) return ZP_ERROR_NULLPTR;
+    if (!mounted) return ZP_ERROR_NOT_READY;
+
+    if (options == ReqOptions_e::SYNC) {
+        FIL* fil = reinterpret_cast<FIL*>(&fp->storage[0]);
+        FRESULT res = f_close(fil);
+        return fresultToZpError(res);
+    } else {
+        SdReqMsg req;
+        req.id = id;
+        req.type = ReqType_e::CLOSE;
+        req.fp = fp;
+        if (requestQueue->push(&req) != ZP_ERROR_OK) {
+            return ZP_ERROR_FAIL;
+        }
+        return ZP_ERROR_OK;
+    }
+}
+
+ZP_Error SDFileSystem::rename(ManagerId_e id, const char *srcPath, const char *dstPath, ReqOptions_e options) {
+    if (!srcPath || !dstPath) return ZP_ERROR_NULLPTR;
+    if (!mounted) return ZP_ERROR_NOT_READY;
+    if (std::strlen(srcPath) > MAX_RENAME_PATH_LEN ||
+        std::strlen(dstPath) > MAX_RENAME_PATH_LEN) return ZP_ERROR_INVALID_ARG;
+
+    if (options == ReqOptions_e::SYNC) {
+        FRESULT result = f_unlink(dstPath);
+        if (result != FR_OK && result != FR_NO_FILE) { // ignore file not found
+            return SDFileSystem::fresultToZpError(result);
+        }
+        return fresultToZpError(f_rename(srcPath, dstPath));
+    } else {
+        SdReqMsg req;
+        req.id = id;
+        req.type = ReqType_e::RENAME;
+        std::strncpy(req.srcPath, srcPath, MAX_RENAME_PATH_LEN + 1);
+        std::strncpy(req.dstPath, dstPath, MAX_RENAME_PATH_LEN + 1);
+        req.sendResp = (options != ReqOptions_e::ASYNC_NO_RESP);
+
+        if (requestQueue->push(&req) != ZP_ERROR_OK) {
+            return ZP_ERROR_FAIL;
+        }
+
+        return ZP_ERROR_OK;
+    }
+}
+
 /* TODO: Verify in later PR
 ZP_Error SDFileSystem::seek_and_write(ManagerId_e id, File* fp, const void* buff, uint32_t bytesToWrite, uint64_t ofs, ReqOptions_e options) {
 	if (options == ReqOptions_e::SYNC) return ZP_ERROR_INVALID_ARG;
@@ -298,14 +346,6 @@ ZP_Error SDFileSystem::seek_and_write(ManagerId_e id, File* fp, const void* buff
     return ZP_ERROR_OK; // Request sent, waiting for response
 }
 
-
-ZP_Error SDFileSystem::close(File* fp) {
-    if (!fp) return ZP_ERROR_NULLPTR;
-    
-    FIL* fil = reinterpret_cast<FIL*>(&fp->storage[0]);
-    FRESULT res = f_close(fil);
-    return fresultToZpError(res);
-}
 
 ZP_Error SDFileSystem::read(File* fp, void* buff, uint32_t btr, uint32_t* br) {
     if (!fp || !buff) return ZP_ERROR_NULLPTR;

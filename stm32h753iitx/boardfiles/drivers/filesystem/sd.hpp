@@ -5,6 +5,7 @@
 #include "sd_msgs.hpp"
 #include "queue.hpp"
 #include "fatfs.h"
+#include "queue_iface.hpp"
 
 class SDFileSystem : public IFileSystem {
     public:
@@ -23,10 +24,11 @@ class SDFileSystem : public IFileSystem {
         ZP_Error writeAndSync (ManagerId_e id, File* fp, const void* buff, uint32_t bytesToWrite, ReqOptions_e options = ReqOptions_e::ASYNC) override;
         ZP_Error sync (ManagerId_e id, File* fp, ReqOptions_e options = ReqOptions_e::ASYNC) override;
         ZP_Error stat (const char* path, FileInfo_t* fno) override;
-        bool available();									       
+        ZP_Error close (ManagerId_e id, File* fp, ReqOptions_e options = ReqOptions_e::SYNC) override;
+        ZP_Error rename(ManagerId_e id, const char* srcPath, const char* dstPath, ReqOptions_e options = ReqOptions_e::ASYNC) override;
+        bool available();
 
         /* TODO: Verify in later PR
-        ZP_Error close (File* fp) override;
         ZP_Error read (File* fp, void* buff, uint32_t btr, uint32_t* br) override;
         ZP_Error seek_and_write (ManagerId_e id, File* fp, const void* buff, uint32_t bytesToWrite, uint64_t ofs, ReqOptions_e options = ReqOptions_e::ASYNC) override;
         ZP_Error lseek (ManagerId_e id, File* fp, uint64_t ofs, ReqOptions_e options = ReqOptions_e::ASYNC) override;

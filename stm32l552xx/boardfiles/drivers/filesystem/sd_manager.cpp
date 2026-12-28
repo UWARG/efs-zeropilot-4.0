@@ -30,7 +30,7 @@ void SDManager::sdUpdate(SdReqMsg reqMsg) {
         PollResult respMsg;
         respMsg.type = reqMsg.type;
 
-        if (reqMsg.fp == nullptr) {
+        if (reqMsg.fp == nullptr && reqMsg.type != ReqType_e::RENAME) {
             respMsg.status |= ZP_ERROR_NULLPTR;
             if (reqMsg.sendResp) {
                 responseQueues[static_cast<size_t>(reqMsg.id)]->push(&respMsg);
@@ -71,6 +71,19 @@ void SDManager::sdUpdate(SdReqMsg reqMsg) {
             }
             case ReqType_e::SYNC: {
                 respMsg.status |= SDFileSystem::fresultToZpError(f_sync(fil));
+                break;
+            }
+            case ReqType_e::CLOSE: {
+                respMsg.status |= SDFileSystem::fresultToZpError(f_close(fil));
+                break;
+            }
+            case ReqType_e::RENAME: {
+                FRESULT result = f_unlink(reqMsg.dstPath);
+                if (result != FR_OK && result != FR_NO_FILE) { // ignore file not found
+                    respMsg.status |= SDFileSystem::fresultToZpError(result);
+                    break;
+                }
+                respMsg.status |= SDFileSystem::fresultToZpError(f_rename(reqMsg.srcPath, reqMsg.dstPath));
                 break;
             }
             /* TODO: Verify in later PR

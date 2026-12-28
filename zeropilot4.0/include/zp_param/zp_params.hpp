@@ -7,6 +7,8 @@
 
 // Function pointer signature for parameter callbacks
 typedef ZP_Error (*ParamSetterCb_t)(void* context, float newValue);
+// Function pointer signature for parameter persistence callbacks
+typedef void (*ParamPersistCb_t)(void* context,uint16_t index);
 typedef struct {
     char paramId[PARAM_MAX_IDENTIFIER_LEN];
     float paramValue;
@@ -171,6 +173,13 @@ namespace ZP_PARAM {
     template <typename T>
     ZP_Error bindCallback(ZP_PARAM_ID id, T* context, ZP_Error (*setter)(T*, float)) {
         return bindCallbackInternal(id, static_cast<void*>(context), reinterpret_cast<ParamSetterCb_t>(setter));
+    }
+
+    ZP_Error setPersistHookInternal(void* context, ParamPersistCb_t cb);
+
+    template <typename T>
+    ZP_Error setPersistHook(T* context, void (*hook) (T*, uint16_t)) {
+        return setPersistHookInternal(static_cast<void*>(context), reinterpret_cast<ParamPersistCb_t>(hook));
     }
 
     // Get current config value

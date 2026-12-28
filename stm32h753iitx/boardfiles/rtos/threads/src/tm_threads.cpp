@@ -1,6 +1,7 @@
 #include "tm_threads.hpp"
 #include "managers.hpp"
 #include "utils.hpp"
+#include "../../../model/inc/managers.hpp"
 
 osThreadId_t tmMainHandle;
 
@@ -16,6 +17,7 @@ void tmMainLoopWrapper(void *arg)
   while(true)
   {
     tmHandle->tmUpdate();
+    paramPersistHandle->tick();
     nextWakeUp += timeToTicks(TM_UPDATE_LOOP_DELAY_MS);
     osDelayUntil(nextWakeUp);
   }
