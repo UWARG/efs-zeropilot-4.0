@@ -1,8 +1,7 @@
 #include "fused_imu.hpp"
 #include <cstring>
 
-FusedIMU::FusedIMU(SPI_HandleTypeDef* spiHandle, IMU *imu0, IMU *imu1) : 
-    spiBus(spiHandle),
+FusedIMU::FusedIMU(IMU *imu0, IMU *imu1) :
     imu{imu0, imu1},
     active_imu(0) {}
     
@@ -11,6 +10,8 @@ ZP_Error FusedIMU::init() {
     for (int i = 0; i < NUM_IMU; i++) {
         // Init all IMUs and check IMU health from whoami
         result |= imu[i]->init();
+        // Replaces the IMU's own callback so FusedIMU can move on to the next IMU
+        result |= imu[i]->registerCallback([this](ZP_Error status) { txRxCallback(status); });
     }
     active_imu = 0;
     return result;
@@ -144,8 +145,11 @@ ZP_Error FusedIMU::scaleIMUData(const RawImuBatch_t &rawDataBatch, ScaledImuBatc
     return result;
 }
 
-void FusedIMU::txRxCallback() {
-    imu[active_imu]->txRxCallback();
+void FusedIMU::txRxCallback(ZP_Error status) {
+    imu[active_imu]->txRxCallback(status);
+    // On error, this IMU is retried on the next readRawData
+    if (status != ZP_ERROR_OK) return;
+
     // Switch to next imu if prev imu transfer is done (dmaDone), when done process the data
     if (imu[active_imu]->getDmaFlag()) {
         // Get data from the IMU that just finished transaction
@@ -161,10 +165,6 @@ void FusedIMU::txRxCallback() {
             imu[active_imu]->beginRead();
         }
     } 
-}
-
-SPI_HandleTypeDef* FusedIMU::getSPI() {
-    return spiBus;
 }
 
 float FusedIMU::getODRHz() {

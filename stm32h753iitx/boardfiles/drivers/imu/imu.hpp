@@ -5,6 +5,7 @@
 #include "stm32h7xx_hal.h"
 #include <cstdint>
 #include "imu_datatypes.hpp"
+#include "spi_iface.hpp"
 
 typedef enum : uint8_t {
 	IMU_ODR_32KHZ = 0b0001,
@@ -39,9 +40,10 @@ class IMU : public IIMU {
 		ZP_Error readRawData(RawImuBatch_t &rawDataBatch) override; // non-blocking
 		ZP_Error scaleIMUData(const RawImuBatch_t &rawDataBatch, ScaledImuBatch_t &scaledDataBatch) override;
 	
-		void txRxCallback(); // Called in HAL_SPI_TxRxCpltCallback
-	
-		SPI_HandleTypeDef *getSPI();
+		// Called by ISpi in an ISR once a DMA transfer ends
+		void txRxCallback(ZP_Error status);
+
+		ZP_Error registerCallback(SpiCallback_t callback);
 		bool getDmaFlag();
 
 		void beginRead();
@@ -55,9 +57,7 @@ class IMU : public IIMU {
 		static constexpr uint8_t UIFILT_BW_SEL_COUNT = 8; // Usable GYRO/ACCEL_UI_FILT_BW values, 8-15 are reserved or low latency
 		
 	private:
-		SPI_HandleTypeDef *spi;
-		GPIO_TypeDef *csPort;
-		uint16_t csPin;
+		ISpi spiBus;
 		const uint8_t imuId;
 		const ImuOdrConfig_t imuOdr;
 		const float uiFiltCutoffHz;
@@ -86,12 +86,10 @@ class IMU : public IIMU {
 		GyroBias_t gyroBias = {};
 
 		// Utility functions, blocking
-		HAL_StatusTypeDef writeRegister(uint8_t bank, uint8_t registerAddr, uint8_t data); 
-		HAL_StatusTypeDef readRegister(uint8_t bank, uint8_t registerAddr, uint8_t *data, uint8_t length); 
-		HAL_StatusTypeDef setBank(uint8_t bank);
+		ZP_Error writeRegister(uint8_t bank, uint8_t registerAddr, uint8_t data); 
+		ZP_Error readRegister(uint8_t bank, uint8_t registerAddr, uint8_t *data, uint8_t length); 
+		ZP_Error setBank(uint8_t bank);
 
-		void csLow();
-		void csHigh();
 		void reset();
 		uint8_t whoAmI();
 		void flushFIFO();
