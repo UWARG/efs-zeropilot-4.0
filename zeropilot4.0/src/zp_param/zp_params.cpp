@@ -266,7 +266,6 @@ namespace ZP_PARAM {
 
 
     ZP_Error setPersistHookInternal(void *context, ParamPersistCb_t hook) {
-        if (!hook) return ZP_ERROR_NULLPTR;
         persistHook = hook;
         persistHookContext = context;
         return ZP_ERROR_OK;

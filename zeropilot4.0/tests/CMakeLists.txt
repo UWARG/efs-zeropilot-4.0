@@ -34,11 +34,16 @@ set(TM_TSRC
     telemetry_manager/telemetry_manager_test.cpp
 )
 
+set (ZP_PARAM_TSRC
+        zp_param/param_persist_test.cpp
+)
+
 # all test files
 set(ALL_TSRC
     ${AM_TSRC}
     ${SM_TSRC}
     ${TM_TSRC}
+    ${ZP_PARAM_TSRC}
 )
 # ========== test files end ==========
 

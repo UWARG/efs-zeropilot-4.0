@@ -13,4 +13,6 @@ public:
     MOCK_METHOD(ZP_Error, mkdir, (const char* path), (override));
     MOCK_METHOD(ZP_Error, stat, (const char* path, FileInfo_t* fno), (override));
     MOCK_METHOD(bool, available, (), (override));
+    MOCK_METHOD(ZP_Error, close, (ManagerId_e id, File* fp, ReqOptions_e options), (override));
+    MOCK_METHOD(ZP_Error, rename, (ManagerId_e id, const char* srcPath, const char* dstPath, ReqOptions_e options), (override));
 };

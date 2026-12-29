@@ -23,6 +23,10 @@ ZP_Error ParamPersist::attach() {
     return ZP_PARAM::setPersistHook(this, callbackWrapper);
 }
 
+ZP_Error ParamPersist::detach() {
+    return ZP_PARAM::setPersistHook(static_cast<void*>(nullptr), static_cast<void(*)(void *, uint16_t)>(nullptr));
+}
+
 void ParamPersist::onParamUpdated(uint16_t) {
     dirty = true;
 }
