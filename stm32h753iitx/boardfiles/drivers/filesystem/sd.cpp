@@ -269,7 +269,7 @@ ZP_Error SDFileSystem::close(ManagerId_e id, File* fp, ReqOptions_e options) {
         req.type = ReqType_e::CLOSE;
         req.fp = fp;
         if (requestQueue->push(&req) != ZP_ERROR_OK) {
-            return ZP_ERROR_FAIL;
+            return ZP_ERROR_FAIL | ZP_ERROR_EXT_API;
         }
         return ZP_ERROR_OK;
     }
@@ -296,7 +296,7 @@ ZP_Error SDFileSystem::rename(ManagerId_e id, const char *srcPath, const char *d
         req.sendResp = (options != ReqOptions_e::ASYNC_NO_RESP);
 
         if (requestQueue->push(&req) != ZP_ERROR_OK) {
-            return ZP_ERROR_FAIL;
+            return ZP_ERROR_FAIL | ZP_ERROR_EXT_API;
         }
 
         return ZP_ERROR_OK;
